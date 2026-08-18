@@ -1,0 +1,35 @@
+'use strict';
+const assert=require('assert');const U=require('../src/ui-controller');const E=require('../src/engine');
+let p=0;function t(name,fn){fn();p++;console.log('PASS',name)}
+function base(){return U.createForm({date:'2026-08-18',projectName:'Test A',customer:'Test Customer',estimator:null,occupancy:null,squareFootage:5000,newFacp:true,smoke:13,heat:0,pulls:2,notification:15,nac:1,remoteAnnunciator:true});}
+t('form defaults estimator blank',()=>assert.strictEqual(base().estimator,null));
+t('form defaults zero starting-info selections',()=>assert.deepStrictEqual(base().startingInformation,[]));
+t('checkbox toggles on',()=>assert.deepStrictEqual(U.toggleStartingInformation(base(),'SQUARE_FOOTAGE_BUILDING_INFO').startingInformation,['SQUARE_FOOTAGE_BUILDING_INFO']));
+t('checkbox toggles back off to zero',()=>{let f=U.toggleStartingInformation(base(),'SQUARE_FOOTAGE_BUILDING_INFO');f=U.toggleStartingInformation(f,'SQUARE_FOOTAGE_BUILDING_INFO');assert.deepStrictEqual(f.startingInformation,[])});
+t('square footage value does not imply source selection',()=>{let f=U.setFormField(base(),'squareFootage',7500);assert.deepStrictEqual(f.startingInformation,[])});
+t('full estimate name contains full estimator',()=>{let f=U.setFormField(base(),'estimator','Jon');assert.strictEqual(U.fullEstimateName(f),'2026-08-18 — Test Customer — Test A — JO')});
+t('numeric descriptive quantity rejected',()=>{let f=U.setFormField(base(),'smoke','30 total locations');assert.throws(()=>U.buildUiEstimate(f))});
+t('range quantity rejected',()=>{let f=U.setFormField(base(),'notification','15-20');assert.throws(()=>U.buildUiEstimate(f))});
+t('baseline estimate audit passes',()=>assert.deepStrictEqual(U.buildUiEstimate(base()).audit,[]));
+t('baseline batteries are 2 EA',()=>{const l=U.buildUiEstimate(base()).lines.find(x=>x.id==='facp_batteries');assert.deepStrictEqual([l.qty,l.unit,l.source],[2,'EA','FIRETEK_DEFAULT'])});
+t('baseline bases equal smoke heads',()=>assert.strictEqual(U.buildUiEstimate(base()).lines.find(x=>x.id==='bases').qty,13));
+t('heat change updates bases',()=>{let f=U.setFormField(base(),'heat',2);assert.strictEqual(U.buildUiEstimate(f).lines.find(x=>x.id==='bases').qty,15)});
+t('RA categorizes FACP',()=>assert.strictEqual(U.buildUiEstimate(base()).lines.find(x=>x.id==='ra').category,'FACP & Associated Hardware'));
+t('NAC categorizes immediately after FACP',()=>{const groups=[...new Set(U.buildUiEstimate(base()).lines.map(x=>x.category))];assert.deepStrictEqual(groups.slice(0,2),['FACP & Associated Hardware','NAC Power & Distribution'])});
+t('detection group follows NAC',()=>{const groups=[...new Set(U.buildUiEstimate(base()).lines.map(x=>x.category))];assert.strictEqual(groups[2],'Detection / Initiating Devices')});
+t('notification group follows manual initiation',()=>{const groups=[...new Set(U.buildUiEstimate(base()).lines.map(x=>x.category))];assert.deepStrictEqual(groups.slice(-2),['Manual Initiation','Notification Appliances'])});
+t('applicable device count is deterministic',()=>assert.strictEqual(U.buildUiEstimate(base()).computed.applicableDeviceCount,30));
+t('30 devices + panel gives 46 PP hours',()=>assert.strictEqual(U.buildUiEstimate(base()).computed.ppLaborHours,46));
+t('120 devices gives 56 design hours',()=>{let f=base();f=U.setFormField(f,'smoke',30);f=U.setFormField(f,'pulls',2);f=U.setFormField(f,'notification',88);assert.strictEqual(U.buildUiEstimate(f).computed.designHours,56)});
+t('201 devices gives design Further Review/null',()=>{let f=base();f=U.setFormField(f,'smoke',100);f=U.setFormField(f,'pulls',1);f=U.setFormField(f,'notification',100);assert.strictEqual(U.buildUiEstimate(f).computed.designHours,null)});
+t('AI A-3 does not overwrite estimator B',()=>{let f=U.setFormField(base(),'occupancy','B');let e=U.buildUiEstimate(f);e=U.addOccupancyObservation(e,'A-3');assert.strictEqual(e.authoritative.occupancy.value,'B');assert.strictEqual(e.review[0].status,'CURRENT')});
+t('Keep B resolves review and retains A-3',()=>{let f=U.setFormField(base(),'occupancy','B');let e=U.addOccupancyObservation(U.buildUiEstimate(f),'A-3');e=U.keepOccupancy(e);assert.strictEqual(e.authoritative.occupancy.value,'B');assert.strictEqual(e.authoritative.occupancy.status,'RESOLVED');assert.strictEqual(e.authoritative.occupancy.aiSuggestion,'A-3');assert.strictEqual(e.review[0].status,'RESOLVED')});
+t('occupancy change to I-2 supersedes old analysis',()=>{let f=U.setFormField(base(),'occupancy','B');let e=U.addOccupancyObservation(U.buildUiEstimate(f),'A-3');e=U.changeOccupancy(e,'I-2');assert.strictEqual(e.authoritative.occupancy.value,'I-2');assert.strictEqual(e.analysis[0].status,'SUPERSEDED');assert.strictEqual(e.review[0].status,'SUPERSEDED')});
+t('Resolve Later is persistent and reopenable',()=>{let f=U.setFormField(base(),'occupancy','B');let e=U.addOccupancyObservation(U.buildUiEstimate(f),'A-3');const id=e.review[0].id;e=U.deferReview(e,id);assert.strictEqual(e.review[0].status,'DEFERRED');e=U.reopenReview(e,id);assert.strictEqual(e.review[0].status,'CURRENT')});
+t('draft payload preserves estimator decision and review state',()=>{let f=U.setFormField(base(),'occupancy','B');let e=U.keepOccupancy(U.addOccupancyObservation(U.buildUiEstimate(f),'A-3'));const d=U.restoreDraftPayload(U.saveDraftPayload(f,e));assert.strictEqual(d.estimate.authoritative.occupancy.value,'B');assert.strictEqual(d.estimate.review[0].status,'RESOLVED')});
+t('Start New Estimate clears estimator',()=>assert.strictEqual(U.startNewForm().estimator,null));
+t('Start New Estimate clears project name',()=>assert.strictEqual(U.startNewForm().projectName,''));
+t('Start New Estimate clears source selections',()=>assert.deepStrictEqual(U.startNewForm().startingInformation,[]));
+for(let i=0;i<=50;i+=5)t(`base sweep ${i} smoke => bases ${i}`,()=>{let f=U.setFormField(base(),'smoke',i);f=U.setFormField(f,'heat',0);const e=U.buildUiEstimate(f);const b=e.lines.find(x=>x.id==='bases');assert.strictEqual(b?b.qty:0,i)});
+for(const c of [0,5,10,20,30,40,60,80,100,120,150,175,200])t(`design sweep ${c}`,()=>{let f=base();f=U.setFormField(f,'smoke',c);f=U.setFormField(f,'pulls',0);f=U.setFormField(f,'notification',0);assert.strictEqual(U.buildUiEstimate(f).computed.designHours,E.designHours(c))});
+console.log(`UI CONTROLLER TESTS: ${p}/${p} PASS`);

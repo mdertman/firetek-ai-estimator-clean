@@ -1,0 +1,20 @@
+FireTek Controlled Core Deployable 1.0.2 - QC Results
+
+PASS - 21/21 engine tests
+PASS - 52/52 UI/controller state tests
+PASS - 9/9 deploy-contract tests
+PASS - 11/11 package-deploy tests
+PASS - JavaScript syntax checks for browser and Next App Router files
+PASS - Package version = 1.0.2
+PASS - Visible Core UI version = 1.0.2
+PASS - Status route = controlled-core-1.0.2
+PASS - Next.js dependency = 15.5.21
+PASS - TypeScript declared because next.config.ts is intentionally included
+PASS - next.config.ts included to overwrite the stale repository config that caused the Vercel failure
+PASS - No vercel.json in controlled package
+
+NOT TESTED - Full local `next build`: npm dependency retrieval timed out in this environment.
+NOT TESTED - Live Vercel deployment.
+NOT TESTED - Live browser diagnostics on Vercel.
+
+The prior Vercel failure "Cannot find module 'typescript'" is directly addressed by declaring TypeScript and shipping a known next.config.ts.

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FireTek AI Estimator — Controlled Core Preview 1.0.2</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <div class="eyebrow">FIRETEK AI ESTIMATOR</div>
+    <h1>Controlled Core Preview</h1>
+    <p>Deterministic FireTek engine wired to a deployable UI. AI is intentionally disabled in this verification build.</p>
+  </div>
+  <div class="headerRight">
+    <div class="version">Core UI 1.0.2</div>
+    <div id="draftStatus" class="status">New estimate</div>
+  </div>
+</header>
+
+<main>
+  <section class="notice">
+    <strong>Purpose of this build:</strong> verify ordinary estimator interactions and FireTek rules before AI is reconnected. This is not the pricing/proposal release.
+  </section>
+
+  <section class="card" id="projectSection">
+    <div class="sectionHeading"><span>1</span><div><h2>Project Setup</h2><p>Start with the project information you actually know.</p></div></div>
+    <div class="grid2">
+      <label>Customer<input id="customer" maxlength="200" autocomplete="organization"></label>
+      <label>Project Name<input id="projectName" maxlength="200" autocomplete="off"></label>
+      <label>Estimator
+        <select id="estimator">
+          <option value="">Select Estimator</option>
+          <option value="Mike">Mike</option>
+          <option value="Jon">Jon</option>
+          <option value="Vince">Vince</option>
+        </select>
+      </label>
+      <label>Project Type
+        <select id="projectType">
+          <option value="">Unknown</option>
+          <option value="New Build">New Build</option>
+          <option value="Tenant Improvement (TI)">Tenant Improvement (TI)</option>
+          <option value="Remodel">Remodel</option>
+          <option value="Other">Other</option>
+        </select>
+      </label>
+      <label>Occupancy
+        <select id="occupancy">
+          <option value="">Unknown / TBD</option>
+          <option value="B">B — Business</option>
+          <option value="A-3">A-3 — Assembly</option>
+          <option value="I-2">I-2 — Institutional: Medical / 24-Hour Care</option>
+        </select>
+      </label>
+      <label>Square Footage<input id="squareFootage" type="number" min="0" step="1" inputmode="numeric"></label>
+      <label class="wide">Building / Project Use<input id="buildingUse" maxlength="240" autocomplete="off"></label>
+    </div>
+    <div class="estimateName"><span>ESTIMATE NAME</span><strong id="estimateName">—</strong></div>
+  </section>
+
+  <section class="card">
+    <div class="sectionHeading"><span>2</span><div><h2>What information are we starting with?</h2><p>Select everything you have. You can add or remove selections at any time.</p></div></div>
+    <div id="startingInfo" class="checks"></div>
+    <div class="inlineNote">Selected: <strong id="sourceCount">0</strong></div>
+  </section>
+
+  <section class="card">
+    <div class="sectionHeading"><span>3</span><div><h2>System Basis</h2><p>Structured estimator input is authoritative.</p></div></div>
+    <div class="grid3">
+      <label class="checkInline"><input id="newFacp" type="checkbox"><span>New FACP Required</span></label>
+      <label>Sprinklered?
+        <select id="sprinklered">
+          <option value="">Unknown</option>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </label>
+      <label id="sprinklerTypeWrap" class="hidden">Sprinkler System Type
+        <select id="sprinklerType">
+          <option>Unknown</option>
+          <option>Wet</option>
+          <option>Dry</option>
+          <option>Preaction</option>
+          <option>Other</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sectionHeading"><span>4</span><div><h2>Equipment Inputs</h2><p>Numeric fields contain numbers only. Units are displayed separately.</p></div></div>
+    <div class="qtyGrid">
+      <label>Smoke Detectors<div class="numberUnit"><input id="smoke" class="numeric" inputmode="decimal" value="0"><span>EA</span></div></label>
+      <label>Heat Detectors<div class="numberUnit"><input id="heat" class="numeric" inputmode="decimal" value="0"><span>EA</span></div></label>
+      <label>Manual Pull Stations<div class="numberUnit"><input id="pulls" class="numeric" inputmode="decimal" value="0"><span>EA</span></div></label>
+      <label>Notification Appliances<div class="numberUnit"><input id="notification" class="numeric" inputmode="decimal" value="0"><span>EA</span></div></label>
+      <label>NAC Power Supplies<div class="numberUnit"><input id="nac" class="numeric" inputmode="decimal" value="0"><span>EA</span></div></label>
+      <label class="checkInline topPad"><input id="remoteAnnunciator" type="checkbox"><span>Remote Annunciator</span></label>
+    </div>
+    <div id="inputError" class="error hidden"></div>
+  </section>
+
+  <section class="card">
+    <div class="rowBetween">
+      <div class="sectionHeading noMargin"><span>5</span><div><h2>Deterministic Estimate Result</h2><p>No AI-generated WAG rows are used in this preview.</p></div></div>
+      <button id="recalculate">Recalculate</button>
+    </div>
+    <div class="metrics">
+      <div><span>Applicable devices</span><strong id="deviceCount">—</strong></div>
+      <div><span>Design hours</span><strong id="designHours">—</strong></div>
+      <div><span>PP labor hours</span><strong id="ppHours">—</strong></div>
+    </div>
+    <div id="audit" class="audit"></div>
+    <div id="equipment"></div>
+  </section>
+
+  <section class="card">
+    <div class="sectionHeading"><span>6</span><div><h2>Review-State Proof</h2><p>This simulates an AI occupancy observation without letting it overwrite estimator input.</p></div></div>
+    <div class="grid2">
+      <label>Simulated AI Occupancy Observation
+        <select id="aiOccupancy">
+          <option value="A-3">A-3 — Assembly</option>
+          <option value="B">B — Business</option>
+          <option value="I-2">I-2 — Institutional</option>
+        </select>
+      </label>
+      <div class="buttonWrap"><button id="addObservation">Add Observation</button></div>
+    </div>
+    <div id="reviewArea" class="reviewArea"></div>
+  </section>
+
+  <section class="card">
+    <div class="sectionHeading"><span>7</span><div><h2>Draft & Reset</h2><p>Draft state can be saved/reloaded. Start New Estimate returns to a clean form.</p></div></div>
+    <div class="buttonBar">
+      <button id="saveDraft">Save Draft</button>
+      <button id="reloadDraft" class="secondary">Reload Saved Draft</button>
+      <button id="newEstimate" class="dangerGhost">Start New Estimate</button>
+    </div>
+  </section>
+
+  <section class="card diagnosticsCard">
+    <div class="rowBetween">
+      <div><h2>Browser Diagnostics</h2><p>Runs a short, reversible interaction check in the deployed browser.</p></div>
+      <button id="runDiagnostics" class="secondary">Run Browser Diagnostics</button>
+    </div>
+    <div id="diagnosticResults" class="diagnosticsResults muted">Not run.</div>
+  </section>
+</main>
+
+<script src="engine-browser.js"></script>
+<script src="ui-controller-browser.js"></script>
+<script src="app.js"></script>
+<script src="browser-diagnostics.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+FireTek Controlled Core UI 1.0.2
+
+1. Deploy this package to the repository root.
+2. Let Vercel build normally.
+3. Open the application.
+4. Confirm the page says Core UI 1.0.2.
+5. Click Run Browser Diagnostics.
+6. If diagnostics show any FAIL, stop and report the result before entering test data.
+
+No /api/ai-status check is required for the user workflow.

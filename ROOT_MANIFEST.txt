@@ -1,0 +1,22 @@
+FireTek Controlled Core Deployable 1.0.2
+
+CLEAN REPOSITORY ROOT CONTENTS
+
+Required application folders:
+- app/
+- public/
+- src/
+- test/
+
+Required root files:
+- package.json
+- next.config.ts
+- README.md
+- START_HERE.txt
+- BROWSER_GATE.md
+- DEPLOYMENT_FIX_1.0.2.md
+- QC_RESULTS.txt
+- ROOT_MANIFEST.txt
+- REPO_CLEANUP_REQUIRED.md
+
+Important: old route files from v0.9.x must not coexist with the controlled-core routes. See REPO_CLEANUP_REQUIRED.md.

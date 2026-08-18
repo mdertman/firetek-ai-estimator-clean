@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('assert');
+const fs=require('fs');
+const vm=require('vm');
+const path=require('path');
+let n=0;function t(name,fn){fn();n++;console.log('PASS',name)}
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'public/index.html'),'utf8');
+const app=fs.readFileSync(path.join(root,'public/app.js'),'utf8');
+const diag=fs.readFileSync(path.join(root,'public/browser-diagnostics.js'),'utf8');
+const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
+t('package version is 1.0.2',()=>assert.strictEqual(pkg.version,'1.0.2'));
+t('visible version is Core UI 1.0.2',()=>assert(/Core UI 1\.0\.2/.test(html)));
+t('estimator has blank first option',()=>assert(/<option value="">Select Estimator<\/option>/.test(html)));
+t('browser diagnostics are present',()=>assert(/runDiagnostics/.test(html)&&diag.length>100));
+t('app contains no scrollIntoView',()=>assert(!/scrollIntoView/.test(app)));
+t('number\/unit UI separates units',()=>assert(/class="numberUnit"/.test(html)&&/>EA<\/span>/.test(html)));
+t('status route identifies 1.0.2',()=>{const src=fs.readFileSync(path.join(root,'app/api/ai-status/route.js'),'utf8');assert(/controlled-core-1\.0\.2/.test(src)&&/aiEnabled: false/.test(src))});
+t('browser engine exposes estimator initials',()=>{const code=fs.readFileSync(path.join(root,'public/engine-browser.js'),'utf8');const ctx={window:{},console};vm.createContext(ctx);vm.runInContext(code,ctx);assert.strictEqual(ctx.window.FireTekEngine.estimatorInitials('Jon'),'JO')});
+t('browser controller uses browser engine',()=>{const ecode=fs.readFileSync(path.join(root,'public/engine-browser.js'),'utf8');const ucode=fs.readFileSync(path.join(root,'public/ui-controller-browser.js'),'utf8');const ctx={window:{},console};vm.createContext(ctx);vm.runInContext(ecode,ctx);vm.runInContext(ucode,ctx);const f=ctx.window.FireTekUI.startNewForm();assert.strictEqual(f.estimator,null);assert.strictEqual(ctx.window.FireTekUI.fullEstimateName({...f,date:'2026-08-18',customer:'C',projectName:'P',estimator:'Mike'}),'2026-08-18 — C — P — MDE')});
+console.log(`DEPLOY CONTRACT TESTS: ${n}/${n} PASS`);
